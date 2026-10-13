@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JS TEXTILE - Billing Application</title>
+  
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+        }
+      }
+    }
+  </script>
+
+  <!-- jsPDF & AutoTable via CDN for direct browser PDF generation & download -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <!-- Stamp & Signature asset data -->
+  <script src="assets/stamp_data.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen py-6 px-3 sm:px-6 relative">
+
+  <!-- Toast Notification Popup -->
+  <div id="toastNotification" class="fixed top-5 right-5 z-50 transform -translate-y-16 opacity-0 transition-all duration-300 pointer-events-none max-w-sm">
+    <div class="bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 border border-slate-700">
+      <div id="toastIcon" class="flex-shrink-0 w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+      </div>
+      <div>
+        <h4 id="toastTitle" class="text-xs font-bold text-slate-100">Success</h4>
+        <p id="toastMessage" class="text-xs text-slate-300 mt-0.5">Invoice downloaded successfully.</p>
+      </div>
+    </div>
+  </div>
+
+  <main class="max-w-2xl mx-auto space-y-5">
+    
+    <!-- ========================================== -->
+    <!-- 1. Page Header & Invoice Metadata Card     -->
+    <!-- ========================================== -->
+    <header class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6">
+      <div class="border-b border-slate-100 pb-4 mb-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">JS TEXTILE Billing</h1>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">GST Tax Invoice Generator & Item Billing</p>
+          </div>
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-100">
+            GST 5%
+          </span>
+        </div>
+      </div>
+
+      <!-- Invoice Metadata Inputs -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label for="invoiceNumber" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
+            Invoice Number
+          </label>
+          <div class="relative">
+            <input 
+              type="text" 
+              id="invoiceNumber" 
+              placeholder="e.g. 25" 
+              value="25"
+              class="w-full bg-slate-50/50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors font-medium"
+            >
+          </div>
+        </div>
+
+        <div>
+          <label for="invoiceDate" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
+            Invoice Date
+          </label>
+          <input 
+            type="date" 
+            id="invoiceDate"
+            class="w-full bg-slate-50/50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors font-medium"
+          >
+        </div>
+      </div>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- 2. Customer Selection Card                 -->
+    <!-- ========================================== -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Customer Selection</h2>
+        <span class="text-xs text-slate-400">Buyer Profile</span>
+      </div>
+
+      <div>
+        <label for="customerSelect" class="block text-xs font-medium text-slate-600 mb-1.5">Select Customer</label>
+        <div class="relative">
+          <select 
+            id="customerSelect" 
+            class="w-full appearance-none bg-slate-50/50 border border-slate-300 rounded-xl px-3.5 py-2.5 pr-10 text-sm text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors cursor-pointer"
+          >
+            <!-- Dynamically populated via JS -->
+          </select>
+          <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3.5 text-slate-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Read-Only Customer Info Block -->
+      <div id="customerDetailsBox" class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/60 text-xs space-y-1.5 transition-all">
+        <div class="flex flex-col sm:flex-row sm:justify-between gap-1">
+          <div class="text-slate-500 font-medium">Trade Name: <span id="custTradeName" class="text-slate-800 font-semibold">-</span></div>
+          <div class="text-slate-500 font-medium">GSTIN: <span id="custGstin" class="font-mono text-slate-800 font-semibold">-</span></div>
+        </div>
+        <div class="text-slate-500 font-medium leading-relaxed">
+          Address: <span id="custAddress" class="text-slate-700">-</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 3. Goods & Target Calculation Card         -->
+    <!-- ========================================== -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Goods & Quantities</h2>
+        <span class="text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-100">
+          Fixed Rate: ₹15.25/mtr
+        </span>
+      </div>
+
+      <!-- Items Rows -->
+      <div class="space-y-3" id="itemsContainer">
+        <!-- Row 1 -->
+        <div class="grid grid-cols-12 gap-2.5 items-center item-row" data-index="0">
+          <div class="col-span-7 sm:col-span-8">
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Item #1</label>
+            <div class="relative">
+              <select class="item-select w-full appearance-none bg-slate-50/50 border border-slate-300 rounded-xl px-3 py-2 pr-8 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors cursor-pointer">
+                <!-- Populated via JS -->
+              </select>
+              <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-400">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+              </div>
+            </div>
+          </div>
+          <div class="col-span-5 sm:col-span-4">
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Quantity (mtrs)</label>
+            <input 
+              type="number" 
+              step="0.01" 
+              min="0"
+              value="410.00" 
+              placeholder="0.00" 
+              class="item-qty w-full bg-slate-50/50 border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 text-right focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
+            >
+          </div>
+        </div>
+
+        <!-- Row 2 -->
+        <div class="grid grid-cols-12 gap-2.5 items-center item-row" data-index="1">
+          <div class="col-span-7 sm:col-span-8">
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Item #2</label>
+            <div class="relative">
+              <select class="item-select w-full appearance-none bg-slate-50/50 border border-slate-300 rounded-xl px-3 py-2 pr-8 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors cursor-pointer">
+                <!-- Populated via JS -->
+              </select>
+              <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-400">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+              </div>
+            </div>
+          </div>
+          <div class="col-span-5 sm:col-span-4">
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Quantity (mtrs)</label>
+            <input 
+              type="number" 
+              step="0.01" 
+              min="0"
+              value="420.00" 
+              placeholder="0.00" 
+              class="item-qty w-full bg-slate-50/50 border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 text-right focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
+            >
+          </div>
+        </div>
+
+        <!-- Row 3 -->
+        <div class="grid grid-cols-12 gap-2.5 items-center item-row" data-index="2">
+          <div class="col-span-7 sm:col-span-8">
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Item #3</label>
+            <div class="relative">
+              <select class="item-select w-full appearance-none bg-slate-50/50 border border-slate-300 rounded-xl px-3 py-2 pr-8 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors cursor-pointer">
+                <!-- Populated via JS -->
+              </select>
+              <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-400">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+              </div>
+            </div>
+          </div>
+          <div class="col-span-5 sm:col-span-4">
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Quantity (mtrs)</label>
+            <input 
+              type="number" 
+              step="0.01" 
+              min="0"
+              value="410.00" 
+              placeholder="0.00" 
+              class="item-qty w-full bg-slate-50/50 border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 text-right focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
+            >
+          </div>
+        </div>
+      </div>
+
+      <!-- Target Bill Reverse Calculation Row -->
+      <div class="pt-3 border-t border-slate-100">
+        <label for="targetBill" class="block text-xs font-semibold text-slate-600 mb-1.5">
+          Reverse Calculation (Target Bill)
+        </label>
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <div class="relative flex-1">
+            <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 font-medium text-sm">₹</span>
+            <input 
+              type="number" 
+              id="targetBill" 
+              placeholder="e.g. 10000" 
+              class="w-full bg-slate-50/50 border border-slate-300 rounded-xl pl-8 pr-3.5 py-2.5 text-sm text-slate-800 font-medium placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
+            >
+          </div>
+          <button 
+            type="button" 
+            id="btnCalculateQty"
+            class="bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors shadow-sm flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+            <span>Calculate Qty</span>
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-400 mt-1">Keeps fixed rate (₹15.25) and computes the required quantity.</p>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 4. Preview & Generation Card               -->
+    <!-- ========================================== -->
+    <section class="space-y-4">
+      
+      <!-- Estimated Final Amount Box -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Estimated Breakdown</h2>
+          <span class="text-xs text-slate-400">Live Calculation</span>
+        </div>
+
+        <!-- Breakdown Details -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+            <span class="text-slate-400 block font-medium">Total Quantity</span>
+            <span id="displayTotalQty" class="text-sm font-bold text-slate-800">1,240.00 m</span>
+          </div>
+
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+            <span class="text-slate-400 block font-medium">Taxable Value</span>
+            <span id="displayTaxableVal" class="text-sm font-bold text-slate-800">₹18,910.00</span>
+          </div>
+
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100 col-span-2 sm:col-span-1">
+            <span class="text-slate-400 block font-medium">GST 5% (CGST+SGST)</span>
+            <span id="displayGst" class="text-sm font-bold text-slate-800">₹945.50</span>
+          </div>
+        </div>
+
+        <!-- Highlighted Final Amount in Green -->
+        <div class="bg-emerald-50/80 border border-emerald-200 rounded-xl p-4 flex items-center justify-between">
+          <div>
+            <div class="text-xs font-semibold text-emerald-800 uppercase tracking-wider">Estimated Final Amount</div>
+            <div class="text-[11px] text-emerald-600 font-medium" id="displayRoundOff">Round Off: +₹0.50</div>
+          </div>
+          <div class="text-right">
+            <div id="displayFinalAmount" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 tracking-tight">
+              ₹19,856.00
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Prominent Full-Width Generate Button -->
+      <button 
+        type="button" 
+        id="btnGenerateInvoice"
+        class="w-full bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold py-3.5 px-6 rounded-2xl shadow-md hover:shadow-lg transition-all text-base flex items-center justify-center gap-2 cursor-pointer disabled:opacity-75 disabled:cursor-wait"
+      >
+        <span id="btnIcon">
+          <svg class="w-5 h-5 text-blue-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+        </span>
+        <span id="btnText">Generate PDF Invoice</span>
+      </button>
+
+    </section>
+
+  </main>
+
+  <!-- ========================================== -->
+  <!-- Plain JavaScript Logic & PDF Generator     -->
+  <!-- ========================================== -->
+  <script>
+    // -------------------------------------------------------------
+    // Static Application Data (Matching Python config.py)
+    // -------------------------------------------------------------
+    const SELLER_INFO = {
+      companyName: "JS TEXTILE",
+      proprietor: "Akhtar Hossain Mondal",
+      address: "VILL.- SOUTH KOLORAH, P.O-KOLORAH, P.S-DOMJUR, DIST.- HOWRAH-711411 (W.B.)",
+      mobile: "9836860042",
+      gstin: "19ATAPM2077J1ZH",
+      state: "West Bengal",
+      stateCode: "19"
+    };
+
+    const BANK_DETAILS = {
+      bankName: "STATE BANK OF INDIA",
+      accountNo: "44279313225",
+      ifscCode: "SBIN0010093"
+    };
+
+    const CUSTOMERS_DATA = {
+      "Israil Kaku": {
+        tradeName: "SAMRAT AJMIRA DRESSES",
+        gstin: "19DYKPM7087N1ZA",
+        address: "X, VILL SANKRAIL RAMCHANDRAPUR MALLICK PARA, P O SANKRAIL, Howrah, West Bengal, 711313"
+      },
+      "SUNTRACK": {
+        tradeName: "SUN TRUCK",
+        gstin: "19IMNPB6050E1ZZ",
+        address: "DAG NO 6153,6154, KHATIAN NO 3825, JL NO 051, PURBA SARDAR PARA, Munshidanga, Bankra, Howrah, West Bengal, 711403"
+      },
+      "PITAREX": {
+        tradeName: "PITAREX",
+        gstin: "19DVIPS0058C1ZI",
+        address: "GR FL, KHATIAN NO 3825, DAG NO 6153,6154 JL NO 051, MOUZA-NIBRA-PAR, N/A, BANKRA, DOMJUR, Bankra, Howrah, West Bengal, 711403"
+      }
+    };
+
+    const GOODS_LIST = [
+      "White Ultra",
+      "Off White Ultra",
+      "Sea Green Ultra",
+      "Pink Ultra",
+      "Peach Ultra",
+      "Yellow Ultra",
+      "Gold Ultra"
+    ];
+
+    const FIXED_ITEM_RATE = 15.25;
+
+    // -------------------------------------------------------------
+    // DOM Element References
+    // -------------------------------------------------------------
+    const invoiceNumberInput = document.getElementById("invoiceNumber");
+    const invoiceDateInput = document.getElementById("invoiceDate");
+    const customerSelect = document.getElementById("customerSelect");
+    const custTradeNameSpan = document.getElementById("custTradeName");
+    const custGstinSpan = document.getElementById("custGstin");
+    const custAddressSpan = document.getElementById("custAddress");
+    const targetBillInput = document.getElementById("targetBill");
+    const btnCalculateQty = document.getElementById("btnCalculateQty");
+    const btnGenerateInvoice = document.getElementById("btnGenerateInvoice");
+    const btnIcon = document.getElementById("btnIcon");
+    const btnText = document.getElementById("btnText");
+    const displayTotalQty = document.getElementById("displayTotalQty");
+    const displayTaxableVal = document.getElementById("displayTaxableVal");
+    const displayGst = document.getElementById("displayGst");
+    const displayRoundOff = document.getElementById("displayRoundOff");
+    const displayFinalAmount = document.getElementById("displayFinalAmount");
+
+    // -------------------------------------------------------------
+    // Initialization
+    // -------------------------------------------------------------
+    function initApp() {
+      // 1. Set today's date in YYYY-MM-DD
+      const today = new Date().toISOString().split("T")[0];
+      invoiceDateInput.value = today;
+
+      // 2. Populate Customer dropdown
+      customerSelect.innerHTML = "";
+      Object.keys(CUSTOMERS_DATA).forEach((custName) => {
+        const option = document.createElement("option");
+        option.value = custName;
+        option.textContent = custName;
+        customerSelect.appendChild(option);
+      });
+
+      // 3. Populate Goods Dropdowns
+      const defaultSelections = ["Off White Ultra", "Sea Green Ultra", "Pink Ultra"];
+      const itemRows = document.querySelectorAll(".item-row");
+      itemRows.forEach((row, idx) => {
+        const select = row.querySelector(".item-select");
+        select.innerHTML = "";
+        GOODS_LIST.forEach((item) => {
+          const option = document.createElement("option");
+          option.value = item;
+          option.textContent = item;
+          if (item === defaultSelections[idx]) {
+            option.selected = true;
+          }
+          select.appendChild(option);
+        });
+
+        // Attach listeners for live preview
+        select.addEventListener("change", onGoodsOrQtyChange);
+        const qtyInput = row.querySelector(".item-qty");
+        qtyInput.addEventListener("input", onGoodsOrQtyChange);
+      });
+
+      // 4. Attach Customer selection event
+      customerSelect.addEventListener("change", (e) => onCustomerChange(e.target.value));
+
+      // 5. Attach Target Calculation Button
+      btnCalculateQty.addEventListener("click", () => {
+        const targetVal = parseFloat(targetBillInput.value);
+        if (!targetVal || targetVal <= 0) {
+          showToast("Invalid Target Amount", "Please enter a positive numeric target bill.", "error");
+          return;
+        }
+        calculateQtyFromTarget(targetVal);
+      });
+
+      // 6. Attach Generate Invoice Button
+      btnGenerateInvoice.addEventListener("click", onGenerateInvoiceClick);
+
+      // Trigger initial UI sync
+      onCustomerChange(customerSelect.value);
+      updateEstimatedFinalAmount();
+    }
+
+    // -------------------------------------------------------------
+    // Customer Selection Change Handler
+    // -------------------------------------------------------------
+    function onCustomerChange(customerName) {
+      const data = CUSTOMERS_DATA[customerName] || { tradeName: "-", gstin: "-", address: "-" };
+      custTradeNameSpan.textContent = data.tradeName;
+      custGstinSpan.textContent = data.gstin;
+      custAddressSpan.textContent = data.address;
+    }
+
+    // -------------------------------------------------------------
+    // Goods or Quantity Input Live Change Handler
+    // -------------------------------------------------------------
+    function onGoodsOrQtyChange() {
+      updateEstimatedFinalAmount();
+    }
+
+    // -------------------------------------------------------------
+    // Live Calculation & Estimated Amount Display
+    // -------------------------------------------------------------
+    function calculateTotals() {
+      const rows = document.querySelectorAll(".item-row");
+      let totalQty = 0;
+      const items = [];
+
+      rows.forEach((row, idx) => {
+        const desc = row.querySelector(".item-select").value;
+        const qtyVal = parseFloat(row.querySelector(".item-qty").value) || 0;
+        if (qtyVal > 0) {
+          totalQty += qtyVal;
+          items.push({
+            srNo: idx + 1,
+            description: desc,
+            hsn_sac: "5407",
+            qty: qtyVal,
+            rate: FIXED_ITEM_RATE,
+            discount: "",
+            taxableValue: Math.round(qtyVal * FIXED_ITEM_RATE * 100) / 100
+          });
+        }
+      });
+
+      const totalTaxable = Math.round(totalQty * FIXED_ITEM_RATE * 100) / 100;
+      const cgst = Math.round(totalTaxable * 0.025 * 100) / 100;
+      const sgst = Math.round(totalTaxable * 0.025 * 100) / 100;
+      const taxableSum = Math.round((totalTaxable + cgst + sgst) * 100) / 100;
+      const roundedNet = Math.round(taxableSum);
+      const roundOff = Math.round((roundedNet - taxableSum) * 100) / 100;
+
+      return {
+        totalQty,
+        totalTaxable,
+        cgst,
+        sgst,
+        totalGst: Math.round((cgst + sgst) * 100) / 100,
+        roundOff,
+        finalAmount: roundedNet,
+        items
+      };
+    }
+
+    function updateEstimatedFinalAmount() {
+      const calc = calculateTotals();
+
+      displayTotalQty.textContent = `${calc.totalQty.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m`;
+      displayTaxableVal.textContent = `₹${calc.totalTaxable.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      displayGst.textContent = `₹${calc.totalGst.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      
+      const roundSign = calc.roundOff >= 0 ? "+" : "";
+      displayRoundOff.textContent = `Round Off: ${roundSign}₹${calc.roundOff.toFixed(2)}`;
+      displayFinalAmount.textContent = `₹${calc.finalAmount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    // -------------------------------------------------------------
+    // Target Bill Reverse Calculation Logic
+    // -------------------------------------------------------------
+    function calculateQtyFromTarget(targetAmount) {
+      const rows = document.querySelectorAll(".item-row");
+      const activeRows = Array.from(rows);
+      const count = activeRows.length;
+
+      const targetTaxable = targetAmount / 1.05;
+      const shareTaxable = targetTaxable / count;
+
+      let accumulatedVal = 0;
+      const calculatedQtys = [];
+
+      for (let i = 0; i < count - 1; i++) {
+        const q = Math.max(0.01, Math.round((shareTaxable / FIXED_ITEM_RATE) * 100) / 100);
+        accumulatedVal += Math.round(q * FIXED_ITEM_RATE * 100) / 100;
+        calculatedQtys.push(q);
+      }
+
+      const remTaxable = targetTaxable - accumulatedVal;
+      const baseLastQ = Math.max(0.01, Math.round((remTaxable / FIXED_ITEM_RATE) * 100) / 100);
+      let bestQ = baseLastQ;
+      let bestDiff = Infinity;
+
+      for (let offset = -200; offset <= 200; offset++) {
+        const candidateQ = Math.round((baseLastQ + offset * 0.01) * 100) / 100;
+        if (candidateQ <= 0) continue;
+        const testTotTaxable = Math.round((accumulatedVal + candidateQ * FIXED_ITEM_RATE) * 100) / 100;
+        const cgst = Math.round(testTotTaxable * 0.025 * 100) / 100;
+        const sgst = Math.round(testTotTaxable * 0.025 * 100) / 100;
+        const testNet = Math.round(testTotTaxable + cgst + sgst);
+        const diff = Math.abs(testNet - targetAmount);
+        if (diff < bestDiff) {
+          bestDiff = diff;
+          bestQ = candidateQ;
+          if (diff === 0) break;
+        }
+      }
+      calculatedQtys.push(bestQ);
+
+      activeRows.forEach((row, idx) => {
+        row.querySelector(".item-qty").value = calculatedQtys[idx].toFixed(2);
+      });
+
+      updateEstimatedFinalAmount();
+      showToast("Reverse Calculated", `Calculated quantities for target ₹${targetAmount.toLocaleString("en-IN")}`, "success");
+    }
+
+    // -------------------------------------------------------------
+    // Toast Notification Utility
+    // -------------------------------------------------------------
+    function showToast(title, message, type = "success") {
+      const toast = document.getElementById("toastNotification");
+      const toastTitle = document.getElementById("toastTitle");
+      const toastMessage = document.getElementById("toastMessage");
+      const toastIcon = document.getElementById("toastIcon");
+
+      toastTitle.textContent = title;
+      toastMessage.textContent = message;
+
+      if (type === "success") {
+        toastIcon.className = "flex-shrink-0 w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center";
+        toastIcon.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>`;
+      } else {
+        toastIcon.className = "flex-shrink-0 w-8 h-8 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center";
+        toastIcon.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>`;
+      }
+
+      toast.classList.remove("opacity-0", "-translate-y-16");
+      toast.classList.add("opacity-100", "translate-y-0");
+
+      setTimeout(() => {
+        toast.classList.remove("opacity-100", "translate-y-0");
+        toast.classList.add("opacity-0", "-translate-y-16");
+      }, 4000);
+    }
+
+    // -------------------------------------------------------------
+    // Number to Indian Currency Words Converter
+    // -------------------------------------------------------------
+    function numToWordsIndian(num) {
+      const units = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine",
+                     "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen",
+                     "Seventeen", "Eighteen", "Nineteen"];
+      const tens = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+
+      function convertBelowThousand(n) {
+        if (n === 0) return "";
+        if (n < 20) return units[n];
+        if (n < 100) return tens[Math.floor(n / 10)] + (n % 10 !== 0 ? " " + units[n % 10] : "");
+        return units[Math.floor(n / 100)] + " Hundred" + (n % 100 !== 0 ? " " + convertBelowThousand(n % 100) : "");
+      }
+
+      function convertNumber(n) {
+        if (n === 0) return "Zero";
+        let res = "";
+        if (n >= 10000000) {
+          res += convertNumber(Math.floor(n / 10000000)) + " Crore ";
+          n %= 10000000;
+        }
+        if (n >= 100000) {
+          res += convertBelowThousand(Math.floor(n / 100000)) + " Lakh ";
+          n %= 100000;
+        }
+        if (n >= 1000) {
+          res += convertBelowThousand(Math.floor(n / 1000)) + " Thousand ";
+          n %= 1000;
+        }
+        if (n > 0) {
+          res += convertBelowThousand(n);
+        }
+        return res.trim();
+      }
+
+      const rupees = Math.floor(num);
+      const paise = Math.round((num - rupees) * 100);
+      let words = convertNumber(rupees) + " Rupees Only";
+      if (paise > 0) {
+        words = convertNumber(rupees) + " Rupees and " + convertNumber(paise) + " Paise Only";
+      }
+      return words;
+    }
+
+    // -------------------------------------------------------------
+    // Generate Invoice Button Handler
+    // -------------------------------------------------------------
+    async function onGenerateInvoiceClick() {
+      const calc = calculateTotals();
+
+      if (calc.items.length === 0 || calc.totalQty <= 0) {
+        showToast("Missing Items", "Please specify at least one item with a positive quantity.", "error");
+        return;
+      }
+
+      const invNoStr = invoiceNumberInput.value.trim() || "1";
+      const dateVal = invoiceDateInput.value;
+      if (!dateVal) {
+        showToast("Missing Date", "Please select a valid invoice date.", "error");
+        return;
+      }
+
+      // Format date for filename
+      const [year, month, day] = dateVal.split("-");
+      const dateDisplay = `${day}/${month}/${year}`;
+      const safeInv = invNoStr.replace(/[^a-zA-Z0-9]/g, "_");
+      const safeDate = `${day}_${month}_${year}`;
+      const filename = `Invoice_${safeInv}_Sell_${safeDate}.pdf`;
+
+      const invoicePayload = {
+        invoiceNumber: invNoStr,
+        invoiceDate: dateVal,
+        invoiceDateDisplay: dateDisplay,
+        customer: {
+          alias: customerSelect.value,
+          tradeName: custTradeNameSpan.textContent,
+          gstin: custGstinSpan.textContent,
+          address: custAddressSpan.textContent
+        },
+        items: calc.items,
+        summary: {
+          totalQty: calc.totalQty,
+          totalBeforeTax: calc.totalTaxable,
+          cgstAmount: calc.cgst,
+          sgstAmount: calc.sgst,
+          igstAmount: 0.00,
+          totalGst: calc.totalGst,
+          roundOff: calc.roundOff,
+          netAmount: calc.finalAmount
+        }
+      };
+
+      // Button loading state
+      btnGenerateInvoice.disabled = true;
+      btnIcon.innerHTML = `<svg class="animate-spin h-5 w-5 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>`;
+      btnText.textContent = "Generating & Downloading PDF...";
+
+      try {
+        await generatePdfInvoice(invoicePayload, filename);
+        showToast("Invoice Downloaded", `Saved file: ${filename}`, "success");
+      } catch (err) {
+        console.error("PDF generation error:", err);
+        showToast("Generation Error", "Failed to generate PDF. Check console for details.", "error");
+      } finally {
+        btnGenerateInvoice.disabled = false;
+        btnIcon.innerHTML = `<svg class="w-5 h-5 text-blue-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>`;
+        btnText.textContent = "Generate PDF Invoice";
+      }
+    }
+
+    // -------------------------------------------------------------
+    // Core PDF Generation & Download Function
+    // -------------------------------------------------------------
+    async function generatePdfInvoice(payload, filename) {
+      // 1. First attempt: If running with local Python server (e.g. server.py at port 5001 or same origin)
+      let downloadedViaServer = false;
+      const apiEndpoints = [
+        "/api/generate-invoice",
+        "http://localhost:5001/api/generate-invoice"
+      ];
+
+      for (const endpoint of apiEndpoints) {
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 1200);
+
+          const response = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+            signal: controller.signal
+          });
+          clearTimeout(timeoutId);
+
+          if (response.ok && response.headers.get("content-type")?.includes("pdf")) {
+            const blob = await response.blob();
+            triggerBlobDownload(blob, filename);
+            downloadedViaServer = true;
+            console.log(`[Success] PDF downloaded via backend: ${endpoint}`);
+            break;
+          }
+        } catch (e) {
+          // Server not running on this endpoint, proceed to client fallback
+        }
+      }
+
+      if (downloadedViaServer) return;
+
+      // 2. Client-Side jsPDF Generator (100% standalone, works offline & in file:/// protocol)
+      await generateClientPdf(payload, filename);
+    }
+
+    // -------------------------------------------------------------
+    // Helper to get composite Stamp & Signature Image (DataURL)
+    // -------------------------------------------------------------
+    async function getStampSignatureImage() {
+      if (window.STAMP_SIGNATURE_BASE64 && window.STAMP_SIGNATURE_BASE64.length > 100) {
+        return window.STAMP_SIGNATURE_BASE64;
+      }
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = "Anonymous";
+        img.onload = () => {
+          try {
+            const canvas = document.createElement("canvas");
+            canvas.width = img.naturalWidth || 710;
+            canvas.height = img.naturalHeight || 209;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0);
+            resolve(canvas.toDataURL("image/png"));
+          } catch (e) {
+            resolve(null);
+          }
+        };
+        img.onerror = () => resolve(null);
+        img.src = "assets/stamp_signature.png";
+      });
+    }
+
+    // -------------------------------------------------------------
+    // Client-Side jsPDF Generator (Matching JS TEXTILE Official Format)
+    // -------------------------------------------------------------
+    async function generateClientPdf(payload, filename) {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        alert("jsPDF library not loaded. Please ensure an active internet connection to load the CDN scripts.");
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({
+        orientation: "portrait",
+        unit: "mm",
+        format: "a4"
+      });
+
+      // Page parameters: A4 is 210 x 297 mm, Margin 8mm, Usable width = 194mm
+      const startX = 8;
+      let currentY = 8;
+      const totalWidth = 194;
+      const leftWidth = 90;
+      const rightWidth = 104;
+
+      doc.setFont("helvetica", "normal");
+
+      // ==========================================
+      // 1. Title Box
+      // ==========================================
+      const titleHeight = 9;
+      doc.setDrawColor(0);
+      doc.setLineWidth(0.3);
+      doc.rect(startX, currentY, totalWidth, titleHeight);
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(13);
+      doc.text("TAX INVOICE", startX + totalWidth / 2, currentY + 6.2, { align: "center" });
+      currentY += titleHeight;
+
+      // ==========================================
+      // 2. Seller Info & Metadata Grid
+      // ==========================================
+      const upperGridHeight = 34;
+      // Outer rect
+      doc.rect(startX, currentY, totalWidth, upperGridHeight);
+      // Divider
+      doc.line(startX + leftWidth, currentY, startX + leftWidth, currentY + upperGridHeight);
+
+      // Left: Seller Info
+      let sy = currentY + 4.5;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(9.5);
+      doc.text(SELLER_INFO.companyName, startX + 3, sy);
+      sy += 4;
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7.5);
+      doc.text(`Prop. - ${SELLER_INFO.proprietor}`, startX + 3, sy);
+      sy += 3.8;
+
+      const addrLines = doc.splitTextToSize(SELLER_INFO.address, leftWidth - 6);
+      doc.text(addrLines, startX + 3, sy);
+      sy += addrLines.length * 3.4 + 1;
+
+      doc.text(`MOB: ${SELLER_INFO.mobile}`, startX + 3, sy);
+      sy += 4.5;
+
+      doc.setFont("helvetica", "bold");
+      doc.text(`GSTIN: ${SELLER_INFO.gstin}`, startX + 3, sy);
+
+      // Right: Metadata Sub-table
+      const metaRowH = upperGridHeight / 5;
+      const metaCol1 = 28;
+      const metaCol2 = 24;
+      const metaCol3 = 24;
+      const metaCol4 = 28;
+
+      const metaFields = [
+        ["Invoice No", payload.invoiceNumber, "Date", payload.invoiceDateDisplay],
+        ["Reverse Charge", "N/A", "State", SELLER_INFO.state],
+        ["State Code", SELLER_INFO.stateCode, "Challan no", ""],
+        ["Transportation Mode", "", "Vehicle no", ""],
+        ["Date of supply", "", "Place of Supply", ""]
+      ];
+
+      for (let r = 0; r < 5; r++) {
+        const ry = currentY + r * metaRowH;
+        if (r > 0) doc.line(startX + leftWidth, ry, startX + totalWidth, ry);
+
+        // Column dividers
+        doc.line(startX + leftWidth + metaCol1, ry, startX + leftWidth + metaCol1, ry + metaRowH);
+        doc.line(startX + leftWidth + metaCol1 + metaCol2, ry, startX + leftWidth + metaCol1 + metaCol2, ry + metaRowH);
+        doc.line(startX + leftWidth + metaCol1 + metaCol2 + metaCol3, ry, startX + leftWidth + metaCol1 + metaCol2 + metaCol3, ry + metaRowH);
+
+        const [l1, v1, l2, v2] = metaFields[r];
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(7);
+        doc.text(l1, startX + leftWidth + 2, ry + 4.5);
+
+        doc.setFont("helvetica", r === 0 ? "bold" : "normal");
+        doc.text(String(v1), startX + leftWidth + metaCol1 + metaCol2 - 2, ry + 4.5, { align: "right" });
+
+        doc.setFont("helvetica", "normal");
+        doc.text(l2, startX + leftWidth + metaCol1 + metaCol2 + 2, ry + 4.5);
+
+        doc.setFont("helvetica", r === 0 ? "bold" : "normal");
+        doc.text(String(v2), startX + totalWidth - 2, ry + 4.5, { align: "right" });
+      }
+
+      currentY += upperGridHeight;
+
+      // ==========================================
+      // 3. Buyer & Terms Section
+      // ==========================================
+      const buyerGridHeight = 28;
+      doc.rect(startX, currentY, totalWidth, buyerGridHeight);
+      doc.line(startX + leftWidth, currentY, startX + leftWidth, currentY + buyerGridHeight);
+
+      // Left: Buyer Info
+      let by = currentY + 4;
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7.5);
+      doc.text("Buyer", startX + 3, by);
+      by += 3.8;
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8.5);
+      doc.text(payload.customer.tradeName, startX + 3, by);
+      by += 3.8;
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7);
+      const buyerAddrLines = doc.splitTextToSize(payload.customer.address, leftWidth - 6);
+      doc.text(buyerAddrLines, startX + 3, by);
+      by += buyerAddrLines.length * 3.2 + 0.5;
+
+      doc.setFont("helvetica", "bold");
+      doc.text(`GSTIN: ${payload.customer.gstin}`, startX + 3, by);
+
+      // Right: Terms of Delivery
+      let ty = currentY + 4;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8);
+      doc.text("Terms of Delivery", startX + leftWidth + 3, ty);
+      ty += 3.8;
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(6.8);
+      const terms1 = doc.splitTextToSize("Inspection & Claims: Goods must be verified upon delivery. Any claims regarding meterage or defects must be raised within 7 days and before the fabric is cut or processed.", rightWidth - 6);
+      doc.text(terms1, startX + leftWidth + 3, ty);
+      ty += terms1.length * 3.1 + 1;
+
+      const terms2 = doc.splitTextToSize("Transit Risk: All deliveries are Ex-Warehouse; the risk of transit damage or loss passes to the buyer once the consignment is handed over to the carrier.", rightWidth - 6);
+      doc.text(terms2, startX + leftWidth + 3, ty);
+
+      currentY += buyerGridHeight;
+
+      // ==========================================
+      // 4. Items Table (AutoTable)
+      // ==========================================
+      const tableHeaders = [
+        ["Sr no.", "Description of goods", "HSN/SAC", "Quantity (mtrs)", "Rate", "Discount", "Taxable Value"]
+      ];
+
+      const tableRows = [];
+      payload.items.forEach((item, index) => {
+        tableRows.push([
+          String(index + 1),
+          item.description,
+          item.hsn_sac || "5407",
+          parseFloat(item.qty).toFixed(2),
+          parseFloat(item.rate).toFixed(2),
+          item.discount || "",
+          parseFloat(item.taxableValue).toFixed(2)
+        ]);
+      });
+
+      // Filler rows to match standard A4 proportional spacing
+      const fillerRowsNeeded = Math.max(1, 4 - payload.items.length);
+      for (let f = 0; f < fillerRowsNeeded; f++) {
+        tableRows.push(["", "", "", "", "", "", ""]);
+      }
+
+      // Subtotal TOTAL Row
+      tableRows.push([
+        "", "", "", "", "",
+        { content: "TOTAL", styles: { fontStyle: "bold", halign: "center" } },
+        { content: payload.summary.totalBeforeTax.toFixed(2), styles: { fontStyle: "bold", halign: "right" } }
+      ]);
+
+      doc.autoTable({
+        startY: currentY,
+        margin: { left: startX, right: startX },
+        tableWidth: totalWidth,
+        head: tableHeaders,
+        body: tableRows,
+        theme: "plain",
+        styles: {
+          font: "helvetica",
+          fontSize: 7.5,
+          cellPadding: { top: 1.8, bottom: 1.8, left: 1.5, right: 1.5 },
+          lineColor: [0, 0, 0],
+          lineWidth: 0.25,
+          textColor: [0, 0, 0]
+        },
+        headStyles: {
+          fontStyle: "bold",
+          fontSize: 7.5,
+          fillColor: [255, 255, 255],
+          lineColor: [0, 0, 0],
+          lineWidth: 0.3
+        },
+        columnStyles: {
+          0: { cellWidth: 12, halign: "center" },
+          1: { cellWidth: 48, halign: "left", fontStyle: "bold" },
+          2: { cellWidth: 18, halign: "center" },
+          3: { cellWidth: 28, halign: "right", fontStyle: "bold" },
+          4: { cellWidth: 22, halign: "right" },
+          5: { cellWidth: 20, halign: "center" },
+          6: { cellWidth: 46, halign: "right", fontStyle: "bold" }
+        }
+      });
+
+      currentY = doc.lastAutoTable.finalY;
+
+      // ==========================================
+      // 5. Summary & Tax Calculations Section
+      // ==========================================
+      const summaryGridHeight = 42;
+      doc.rect(startX, currentY, totalWidth, summaryGridHeight);
+      doc.line(startX + leftWidth, currentY, startX + leftWidth, currentY + summaryGridHeight);
+
+      // Left: Total in words & Bank Details
+      let wy = currentY + 4;
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7.5);
+      doc.text("Total invoice Amount in Words:", startX + 3, wy);
+      wy += 3.8;
+
+      doc.setFont("helvetica", "italic");
+      doc.setFontSize(7.5);
+      const wordsStr = numToWordsIndian(payload.summary.netAmount);
+      const wordLines = doc.splitTextToSize(wordsStr, leftWidth - 6);
+      doc.text(wordLines, startX + 3, wy);
+      wy += wordLines.length * 3.4 + 2;
+
+      // Divider inside left box
+      doc.line(startX, currentY + 18, startX + leftWidth, currentY + 18);
+
+      let bky = currentY + 22;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7.5);
+      doc.text("Bank Details:", startX + 3, bky);
+      bky += 3.8;
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7.5);
+      doc.text("Bank Name:", startX + 3, bky);
+      doc.setFont("helvetica", "bold");
+      doc.text(BANK_DETAILS.bankName, startX + 28, bky);
+      bky += 3.8;
+
+      doc.setFont("helvetica", "normal");
+      doc.text("Bank A/C:", startX + 3, bky);
+      doc.setFont("helvetica", "bold");
+      doc.text(BANK_DETAILS.accountNo, startX + 28, bky);
+      bky += 3.8;
+
+      doc.setFont("helvetica", "normal");
+      doc.text("IFSC Code:", startX + 3, bky);
+      doc.setFont("helvetica", "bold");
+      doc.text(BANK_DETAILS.ifscCode, startX + 28, bky);
+
+      // Right: Tax Breakdown Sub-Table
+      const taxRowH = summaryGridHeight / 7;
+      const taxCol1 = 64;
+      const taxCol2 = 40;
+
+      const taxRows = [
+        ["Total Amount Before Tax:", payload.summary.totalBeforeTax.toFixed(2)],
+        ["Add: CGST 2.5%", payload.summary.cgstAmount.toFixed(2)],
+        ["Add SGST 2.5%", payload.summary.sgstAmount.toFixed(2)],
+        ["Add: IGST 5%", "0.00"],
+        ["Taxable Amount", (payload.summary.totalBeforeTax + payload.summary.cgstAmount + payload.summary.sgstAmount).toFixed(2)],
+        ["Round Off (+/-)", (payload.summary.roundOff >= 0 ? "+" : "") + payload.summary.roundOff.toFixed(2)],
+        ["Net Amount After Tax", payload.summary.netAmount.toFixed(2)]
+      ];
+
+      for (let tr = 0; tr < 7; tr++) {
+        const tryPos = currentY + tr * taxRowH;
+        if (tr > 0) doc.line(startX + leftWidth, tryPos, startX + totalWidth, tryPos);
+        doc.line(startX + leftWidth + taxCol1, tryPos, startX + leftWidth + taxCol1, tryPos + taxRowH);
+
+        const [tLabel, tVal] = taxRows[tr];
+        const isBold = tr === 6;
+
+        doc.setFont("helvetica", isBold ? "bold" : "normal");
+        doc.setFontSize(isBold ? 8 : 7.2);
+        doc.text(tLabel, startX + leftWidth + 2.5, tryPos + 4);
+        doc.text(tVal, startX + totalWidth - 2.5, tryPos + 4, { align: "right" });
+      }
+
+      currentY += summaryGridHeight;
+
+      // ==========================================
+      // 6. Declaration & Signatory Section
+      // ==========================================
+      const footerGridHeight = 28;
+      doc.rect(startX, currentY, totalWidth, footerGridHeight);
+      doc.line(startX + leftWidth, currentY, startX + leftWidth, currentY + footerGridHeight);
+
+      // Left: Declaration
+      let dy = currentY + 4;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7.5);
+      doc.text("Declaration", startX + 3, dy);
+      dy += 4;
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(6.8);
+      const decLines = doc.splitTextToSize("We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.", leftWidth - 6);
+      doc.text(decLines, startX + 3, dy);
+
+      // Right: Signatory
+      let sgy = currentY + 4.5;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8);
+      doc.text("For JS TEXTILE", startX + leftWidth + rightWidth / 2, sgy, { align: "center" });
+
+      // Embed Stamp & Signature composite image (48mm x 14.1mm, right aligned)
+      const stampImgData = await getStampSignatureImage();
+      if (stampImgData) {
+        try {
+          doc.addImage(stampImgData, "PNG", startX + totalWidth - 48 - 4, currentY + 6.0, 48, 14.1);
+        } catch (imgErr) {
+          console.warn("Could not add stamp & signature image to PDF:", imgErr);
+        }
+      }
+
+      sgy += 19;
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7);
+      doc.text("Authorised Signatory", startX + leftWidth + 4, sgy);
+
+      // ==========================================
+      // 7. Trigger Direct Download
+      // ==========================================
+      doc.save(filename);
+    }
+
+    // -------------------------------------------------------------
+    // Helper to download raw blob
+    // -------------------------------------------------------------
+    function triggerBlobDownload(blob, filename) {
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.style.display = "none";
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+      }, 200);
+    }
+
+    // Initialize application on page load
+    document.addEventListener("DOMContentLoaded", initApp);
+  </script>
+</body>
+</html>
