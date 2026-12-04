@@ -33,6 +33,12 @@ DEFAULT_CUSTOMERS = [
         "trade_name": "PITAREX",
         "gstin": "19DVIPS0058C1ZI",
         "address": "GR FL, KHATIAN NO 3825, DAG NO 6153,6154 JL NO 051, MOUZA-NIBRA-PAR, N/A, BANKRA, DOMJUR, Bankra, Howrah, West Bengal, 711403"
+    },
+    {
+        "customer_name": "SAHANUR",
+        "trade_name": "S SAMAIRA GARMENTS",
+        "gstin": "19FNOPS5829F1Z7",
+        "address": "BANKRA MUNSHIDANGA PURBA SARDAR PARA,West Bank Medico,Munshidanga,Bankra,Howrah,West Bengal, 711403"
     }
 ]
 
